@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تسجيل الحضور | حكاية صلاح الدين الطيوب</title>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="firebase-config.js"></script>
+<style>
+  :root{
+    --green-deep:#1f3b2c; --gold:#c79a3e; --gold-light:#e3c274;
+    --sand:#efe3c2; --sienna:#a64b2a; --paper:#fbf7ec; --ink:#20281d; --line:#e2dccb;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'Tajawal',sans-serif; background:linear-gradient(160deg,var(--green-deep),#2c4d38);
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; color:var(--ink);
+  }
+  .card{
+    background:var(--paper); max-width:420px; width:100%; border-radius:8px; padding:40px 30px;
+    text-align:center; box-shadow:0 25px 60px -15px rgba(0,0,0,.5);
+  }
+  h1{ font-family:'Aref Ruqaa',serif; color:var(--green-deep); font-size:1.4rem; margin-bottom:4px; }
+  .sub{ color:#7a7357; font-size:.9rem; margin-bottom:26px; }
+  .info-row{ display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line); font-size:.92rem; }
+  .info-row span:first-child{ color:#7a7357; }
+  .info-row span:last-child{ font-weight:700; color:var(--green-deep); }
+  .timer{
+    font-family:'Aref Ruqaa',serif; font-size:2.4rem; color:var(--sienna); margin:24px 0 6px;
+  }
+  .timer-label{ font-size:.8rem; color:#7a7357; margin-bottom:22px; }
+  .action-btn{
+    width:100%; padding:15px; border:none; border-radius:999px; font-weight:700; font-size:1.05rem;
+    cursor:pointer; margin-top:10px;
+  }
+  .btn-in{ background:var(--gold); color:var(--green-deep); }
+  .btn-out{ background:var(--sienna); color:#fff; }
+  .status-msg{ margin-top:18px; font-size:.85rem; color:#7a7357; }
+  .price{ font-family:'Aref Ruqaa',serif; font-size:1.8rem; color:var(--green-deep); margin:10px 0; }
+  .loading, .err{ color:#7a7357; font-size:.95rem; }
+</style>
+</head>
+<body>
+
+<div class="card" id="card">
+  <div class="loading">جاري تحميل بيانات الحجز...</div>
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const bookingId = params.get('id');
+const card = document.getElementById('card');
+let timerInterval;
+
+function fmtDuration(ms){
+  const totalMin = Math.floor(ms/60000);
+  const h = Math.floor(totalMin/60);
+  const m = totalMin%60;
+  const s = Math.floor((ms%60000)/1000);
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+async function load(){
+  if(!bookingId){
+    card.innerHTML = `<div class="err">رابط غير صالح. تأكد من مسح رمز QR الصحيح.</div>`;
+    return;
+  }
+  try{
+    const doc = await db.collection('bookings').doc(bookingId).get();
+    if(!doc.exists){
+      card.innerHTML = `<div class="err">لم يتم العثور على هذا الحجز.</div>`;
+      return;
+    }
+    render(doc.data());
+  }catch(err){
+    console.error(err);
+    card.innerHTML = `<div class="err">حدث خطأ بالاتصال. تأكد من الإنترنت وأعد المحاولة.</div>`;
+  }
+}
+
+function render(b){
+  clearInterval(timerInterval);
+
+  if(b.status !== 'confirmed'){
+    card.innerHTML = `
+      <h1>حكاية صلاح الدين الطيوب</h1>
+      <p class="sub">مرحباً ${b.name}</p>
+      <div class="status-msg">حجزك لسه بانتظار تأكيد الإدارة. راجع الاستقبال قبل تسجيل الحضور.</div>`;
+    return;
+  }
+
+  if(!b.checkinTime){
+    card.innerHTML = `
+      <h1>حكاية صلاح الدين الطيوب</h1>
+      <p class="sub">أهلاً بك، ${b.name}</p>
+      <div class="info-row"><span>نوع الحجز</span><span>${b.type}</span></div>
+      <div class="info-row"><span>التاريخ</span><span>${b.date}</span></div>
+      <div class="info-row"><span>السعر بالساعة</span><span>${b.hourlyRate ? b.hourlyRate + ' د.ع' : 'غير محدد'}</span></div>
+      <button class="action-btn btn-in" id="checkinBtn">تسجيل الحضور الآن</button>`;
+    document.getElementById('checkinBtn').onclick = doCheckin;
+    return;
+  }
+
+  if(b.checkinTime && !b.checkoutTime){
+    const start = b.checkinTime.toDate();
+    card.innerHTML = `
+      <h1>حكاية صلاح الدين الطيوب</h1>
+      <p class="sub">تم تسجيل حضورك، ${b.name}</p>
+      <div class="timer" id="liveTimer">00:00:00</div>
+      <div class="timer-label">الوقت المنقضي منذ الدخول</div>
+      <button class="action-btn btn-out" id="checkoutBtn">تسجيل الخروج الآن</button>`;
+    document.getElementById('checkoutBtn').onclick = () => doCheckout(b);
+    timerInterval = setInterval(()=>{
+      document.getElementById('liveTimer').textContent = fmtDuration(Date.now() - start.getTime());
+    }, 1000);
+    return;
+  }
+
+  if(b.checkoutTime){
+    card.innerHTML = `
+      <h1>حكاية صلاح الدين الطيوب</h1>
+      <p class="sub">تم تسجيل خروجك، ${b.name}</p>
+      <div class="info-row"><span>مدة الزيارة</span><span>${fmtDuration(b.checkoutTime.toDate() - b.checkinTime.toDate())}</span></div>
+      <div class="price">${b.totalPrice ?? '—'} د.ع</div>
+      <div class="status-msg">شكراً لزيارتكم، بانتظار عودتكم القادمة 🌿</div>`;
+  }
+}
+
+async function doCheckin(){
+  await db.collection('bookings').doc(bookingId).update({
+    checkinTime: firebase.firestore.FieldValue.serverTimestamp()
+  });
+  load();
+}
+
+async function doCheckout(b){
+  const now = new Date();
+  const start = b.checkinTime.toDate();
+  const hours = (now.getTime() - start.getTime()) / 3600000;
+  const rate = b.hourlyRate || 0;
+  const total = Math.round(hours * rate);
+  await db.collection('bookings').doc(bookingId).update({
+    checkoutTime: firebase.firestore.FieldValue.serverTimestamp(),
+    totalPrice: total
+  });
+  load();
+}
+
+load();
+</script>
+
+</body>
+</html>

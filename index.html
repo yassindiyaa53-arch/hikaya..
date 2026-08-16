@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حكاية صلاح الدين الطيوب | شالية ومنتجع سياحي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="firebase-config.js"></script>
+<style>
+  :root{
+    --green-deep:#1f3b2c;
+    --green-mid:#2c4d38;
+    --sand:#efe3c2;
+    --sand-light:#f8f2e0;
+    --gold:#c79a3e;
+    --gold-light:#e3c274;
+    --sienna:#a64b2a;
+    --teal:#2b6f77;
+    --ink:#20281d;
+    --paper:#fbf7ec;
+    --shadow: 0 18px 40px -14px rgba(20,30,20,.35);
+    --radius: 6px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:'Tajawal', sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.75;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,.display{
+    font-family:'Aref Ruqaa', serif;
+    font-weight:700;
+    line-height:1.3;
+  }
+  a{color:inherit; text-decoration:none;}
+  img{max-width:100%; display:block;}
+  .wrap{max-width:1120px; margin:0 auto; padding:0 28px;}
+
+  /* ---- Nav ---- */
+  header.nav{
+    position:fixed; inset:0 0 auto 0; z-index:50;
+    background:rgba(31,59,44,.92);
+    backdrop-filter:blur(6px);
+    color:var(--sand-light);
+    border-bottom:1px solid rgba(199,154,62,.25);
+  }
+  .nav-inner{display:flex; align-items:center; justify-content:space-between; padding:14px 28px; max-width:1120px; margin:0 auto;}
+  .brand{font-family:'Aref Ruqaa',serif; font-size:1.35rem; color:var(--gold-light);}
+  .navlinks{display:flex; gap:26px; font-size:.95rem;}
+  .navlinks a{opacity:.9; transition:opacity .2s, color .2s;}
+  .navlinks a:hover{opacity:1; color:var(--gold-light);}
+  .nav-cta{
+    background:var(--gold); color:var(--green-deep); padding:9px 20px;
+    border-radius:999px; font-weight:700; font-size:.9rem;
+  }
+  @media (max-width:760px){ .navlinks{display:none;} }
+
+  /* ---- Hero: storybook frame ---- */
+  .hero{
+    position:relative;
+    min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(199,154,62,.18), transparent 55%),
+      linear-gradient(180deg, var(--green-deep) 0%, var(--green-mid) 100%);
+    color:var(--sand-light);
+    text-align:center;
+    padding:140px 24px 100px;
+  }
+  .hero-frame{
+    position:relative;
+    max-width:760px;
+    padding:56px 40px;
+  }
+  .hero-frame::before, .hero-frame::after{
+    content:"";
+    position:absolute; inset:0;
+    border:1.5px solid var(--gold);
+    opacity:.55;
+  }
+  .hero-frame::before{ inset:0; }
+  .hero-frame::after{ inset:10px; opacity:.3; }
+  .eyebrow{
+    color:var(--gold-light); letter-spacing:.35em; font-size:.75rem;
+    text-transform:uppercase; margin-bottom:18px; font-weight:700;
+  }
+  .hero h1{
+    font-size:clamp(2.4rem, 6vw, 4.2rem);
+    color:var(--sand-light);
+    margin-bottom:18px;
+  }
+  .hero p.lede{
+    font-size:1.15rem; color:var(--sand); opacity:.9; max-width:520px; margin:0 auto 34px;
+  }
+  .btn-row{display:flex; gap:16px; justify-content:center; flex-wrap:wrap;}
+  .btn{
+    display:inline-block; padding:14px 32px; border-radius:999px; font-weight:700;
+    font-size:1rem; transition:transform .2s, box-shadow .2s;
+  }
+  .btn-primary{background:var(--gold); color:var(--green-deep);}
+  .btn-ghost{border:1.5px solid var(--gold-light); color:var(--sand-light);}
+  .btn:hover{transform:translateY(-2px); box-shadow:var(--shadow);}
+
+  /* skyline signature under hero */
+  .skyline{
+    position:absolute; bottom:0; left:0; right:0; height:110px;
+    opacity:.9;
+  }
+
+  /* ---- Chapter sections ---- */
+  .chapter{ padding:96px 0; position:relative; }
+  .chapter.alt{ background:var(--sand-light); }
+  .chapter-head{ text-align:center; max-width:640px; margin:0 auto 56px; }
+  .chapter-num{
+    display:inline-block; font-family:'Aref Ruqaa',serif; color:var(--sienna);
+    font-size:1rem; letter-spacing:.2em; margin-bottom:10px;
+  }
+  .chapter-num::before, .chapter-num::after{ content:"—"; margin:0 10px; color:var(--gold); }
+  .chapter h2{ font-size:clamp(1.8rem,3.5vw,2.6rem); color:var(--green-deep); margin-bottom:14px; }
+  .chapter-head p{ color:#5a5340; font-size:1.05rem; }
+
+  /* about */
+  .about-grid{ display:grid; grid-template-columns:1.1fr .9fr; gap:56px; align-items:center; }
+  .about-art{
+    aspect-ratio:4/5; border-radius:var(--radius);
+    background:linear-gradient(160deg, var(--green-mid), var(--teal));
+    position:relative; overflow:hidden; box-shadow:var(--shadow);
+  }
+  .about-art::after{
+    content:"🌴"; position:absolute; font-size:6rem; opacity:.25;
+    bottom:20px; left:20px;
+  }
+  .about-text p{ color:#463f2f; margin-bottom:16px; }
+  @media (max-width:800px){ .about-grid{ grid-template-columns:1fr; } }
+
+  /* services */
+  .services-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:26px; }
+  .service-card{
+    background:var(--paper); border:1px solid rgba(31,59,44,.12);
+    border-radius:var(--radius); padding:30px 26px; transition:transform .2s, box-shadow .2s, border-color .2s;
+  }
+  .service-card:hover{ transform:translateY(-4px); box-shadow:var(--shadow); border-color:var(--gold); }
+  .service-icon{ font-size:2rem; margin-bottom:14px; }
+  .service-card h3{ font-family:'Tajawal',sans-serif; font-weight:700; font-size:1.15rem; color:var(--green-deep); margin-bottom:8px; }
+  .service-card p{ color:#5a5340; font-size:.95rem; }
+  @media (max-width:860px){ .services-grid{ grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:560px){ .services-grid{ grid-template-columns:1fr; } }
+
+  /* gallery */
+  .gallery-grid{
+    display:grid; grid-template-columns:repeat(4,1fr); grid-auto-rows:150px; gap:14px;
+  }
+  .gallery-grid div{ border-radius:var(--radius); }
+  .g1{ grid-column:span 2; grid-row:span 2; background:linear-gradient(135deg,var(--green-mid),var(--teal)); }
+  .g2{ background:linear-gradient(135deg,var(--gold),var(--sienna)); }
+  .g3{ background:linear-gradient(135deg,var(--teal),var(--green-deep)); }
+  .g4{ background:linear-gradient(135deg,var(--sienna),var(--gold-light)); grid-column:span 2; }
+  .g5{ background:linear-gradient(135deg,var(--green-deep),var(--gold)); }
+  .g6{ background:linear-gradient(135deg,var(--teal),var(--gold-light)); }
+  @media (max-width:760px){
+    .gallery-grid{ grid-template-columns:repeat(2,1fr); grid-auto-rows:130px; }
+    .g1{ grid-column:span 2; grid-row:span 1; }
+    .g4{ grid-column:span 1; }
+  }
+
+  /* booking */
+  .booking-wrap{
+    display:grid; grid-template-columns:1fr 1fr; gap:50px; align-items:start;
+  }
+  .info-list{ margin-top:24px; }
+  .info-list li{ list-style:none; margin-bottom:16px; display:flex; gap:12px; color:#463f2f; }
+  .info-list span.ic{ color:var(--sienna); font-weight:700; }
+  form.booking-form{
+    background:var(--green-deep); color:var(--sand-light);
+    padding:36px; border-radius:var(--radius); box-shadow:var(--shadow);
+  }
+  form.booking-form h3{ font-family:'Aref Ruqaa',serif; color:var(--gold-light); margin-bottom:22px; font-size:1.4rem; }
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-size:.85rem; margin-bottom:6px; color:var(--sand); }
+  .field input, .field select, .field textarea{
+    width:100%; padding:11px 14px; border-radius:4px; border:1px solid rgba(255,255,255,.2);
+    background:rgba(255,255,255,.06); color:var(--sand-light); font-family:'Tajawal',sans-serif; font-size:.95rem;
+  }
+  .field input::placeholder, .field textarea::placeholder{ color:rgba(232,217,181,.5); }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .submit-btn{
+    width:100%; background:var(--gold); color:var(--green-deep); border:none;
+    padding:14px; border-radius:999px; font-weight:700; font-size:1rem; cursor:pointer; margin-top:8px;
+    transition:transform .15s;
+  }
+  .submit-btn:hover{ transform:translateY(-2px); }
+  .form-note{ font-size:.8rem; color:var(--sand); opacity:.75; margin-top:14px; text-align:center; }
+  @media (max-width:800px){ .booking-wrap{ grid-template-columns:1fr; } }
+
+  /* footer */
+  footer{
+    background:var(--green-deep); color:var(--sand); padding:50px 0 24px; text-align:center;
+  }
+  footer .brand{ margin-bottom:10px; }
+  footer .fnote{ font-size:.85rem; opacity:.65; margin-top:24px; }
+  .footer-links{ display:flex; gap:22px; justify-content:center; margin:18px 0; flex-wrap:wrap; font-size:.9rem; }
+  .footer-links a:hover{ color:var(--gold-light); }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <div class="brand">حكاية صلاح الدين الطيوب</div>
+    <nav class="navlinks">
+      <a href="#about">من نحن</a>
+      <a href="#services">الخدمات</a>
+      <a href="#gallery">معرض الصور</a>
+      <a href="#booking">التواصل</a>
+    </nav>
+    <a href="#booking" class="nav-cta">احجز زيارتك</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-frame">
+    <div class="eyebrow">استراحة صيفية · صلاح الدين · العراق</div>
+    <h1>حكاية صلاح الدين الطيوب</h1>
+    <p class="lede">شالية ومنتجع عائلي وسط الطبيعة، حيث يبدأ يومك بهدوء الحديقة وينتهي بسهرة على ضفاف الماء. فصل جديد من الراحة بانتظاركم.</p>
+    <div class="btn-row">
+      <a href="#booking" class="btn btn-primary">احجز الآن</a>
+      <a href="#services" class="btn btn-ghost">تعرف على الخدمات</a>
+    </div>
+  </div>
+  <svg class="skyline" viewBox="0 0 1200 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0,120 L0,90 L40,90 L40,40 L48,40 L48,90 L90,90 L90,60 L98,60 L98,90 L150,90 L150,20 L156,20 L156,90 L210,90 L210,70 L216,70 L216,90 L270,90 L270,10 L276,10 L276,90 L330,90 L330,50 L336,50 L336,90 L400,90 L400,30 L406,30 L406,90 L470,90 L470,65 L476,65 L476,90 L540,90 L540,15 L546,15 L546,90 L610,90 L610,45 L616,45 L616,90 L680,90 L680,25 L686,25 L686,90 L750,90 L750,55 L756,55 L756,90 L820,90 L820,35 L826,35 L826,90 L900,90 L900,60 L906,60 L906,90 L970,90 L970,20 L976,20 L976,90 L1040,90 L1040,70 L1046,70 L1046,90 L1120,90 L1120,45 L1126,45 L1126,90 L1200,90 L1200,120 Z" fill="#152a1e" opacity="0.9"/>
+  </svg>
+</section>
+
+<section id="about" class="chapter">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="chapter-num">الفصل الأول</span>
+      <h2>من نحن</h2>
+      <p>حكاية بدأت من حب الأرض والضيافة العراقية الأصيلة</p>
+    </div>
+    <div class="about-grid">
+      <div class="about-art"></div>
+      <div class="about-text">
+        <p>"حكاية صلاح الدين الطيوب" مساحة ريفية هادئة صُممت لتكون ملاذاً للعائلات والمجاميع، تجمع بين أجواء المزرعة الطبيعية وراحة المنتجع المتكامل.</p>
+        <p>من أول خطوة داخل البوابة، تبدأ تفاصيل الحكاية: مساحات خضراء واسعة، أجواء عائلية آمنة، وخدمة تهتم بأدق التفاصيل ليكون كل زيارة فصلاً يستحق أن يُروى.</p>
+        <p>نستقبل الزيارات اليومية، المناسبات الخاصة، والإقامات الليلية على مدار الأسبوع.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="services" class="chapter alt">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="chapter-num">الفصل الثاني</span>
+      <h2>خدماتنا</h2>
+      <p>كل ما تحتاجه ليوم أو ليلة لا تُنسى</p>
+    </div>
+    <div class="services-grid">
+      <div class="service-card">
+        <div class="service-icon">🏊</div>
+        <h3>مسبح عائلي</h3>
+        <p>مسبح واسع مخصص للعوائل مع أقسام منفصلة للأطفال ومناطق جلوس مظللة.</p>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">🏡</div>
+        <h3>شاليهات للإقامة</h3>
+        <p>وحدات سكنية مجهزة بالكامل تناسب العوائل والمجاميع الصغيرة للإقامة الليلية.</p>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">🎉</div>
+        <h3>صالة مناسبات</h3>
+        <p>قاعة مجهزة لاستضافة الأعراس والمناسبات الخاصة بسعة تتسع للعوائل الكبيرة.</p>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">🐑</div>
+        <h3>ركن المزرعة</h3>
+        <p>حديقة حيوانات صغيرة تضم الأغنام والدجاج والطيور، تجربة ممتعة للأطفال.</p>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">🍽️</div>
+        <h3>مطعم ومشاوي</h3>
+        <p>أجواء مفتوحة لتحضير المشاوي، إلى جانب مطعم يقدم الأطباق العراقية الأصيلة.</p>
+      </div>
+      <div class="service-card">
+        <div class="service-icon">🎪</div>
+        <h3>ملعب أطفال</h3>
+        <p>منطقة ألعاب آمنة ومخصصة للأطفال وسط إشراف مستمر وأجواء مبهجة.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="gallery" class="chapter">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="chapter-num">الفصل الثالث</span>
+      <h2>معرض الصور</h2>
+      <p>لمحة من أجواء المكان (استبدل هذه المساحات بصورك الحقيقية)</p>
+    </div>
+    <div class="gallery-grid">
+      <div class="g1"></div>
+      <div class="g2"></div>
+      <div class="g3"></div>
+      <div class="g4"></div>
+      <div class="g5"></div>
+      <div class="g6"></div>
+    </div>
+  </div>
+</section>
+
+<section id="booking" class="chapter alt">
+  <div class="wrap">
+    <div class="chapter-head">
+      <span class="chapter-num">الفصل الرابع</span>
+      <h2>احجز زيارتك</h2>
+      <p>عبّئ النموذج وسيتواصل معك فريقنا لتأكيد الحجز</p>
+    </div>
+    <div class="booking-wrap">
+      <div>
+        <h3 style="font-family:'Aref Ruqaa',serif; color:var(--green-deep); font-size:1.4rem; margin-bottom:6px;">معلومات التواصل</h3>
+        <p style="color:#5a5340;">نسعد بخدمتكم على مدار الأسبوع. تواصلوا معنا مباشرة أو عبئوا النموذج وسنعاود الاتصال بكم.</p>
+        <ul class="info-list">
+          <li><span class="ic">📍</span> محافظة صلاح الدين، العراق</li>
+          <li><span class="ic">📞</span> 07XX XXX XXXX</li>
+          <li><span class="ic">🕐</span> يومياً من الساعة 9 صباحاً حتى 11 مساءً</li>
+          <li><span class="ic">✉️</span> info@example.com</li>
+        </ul>
+      </div>
+      <form class="booking-form" id="bookingForm">
+        <h3>نموذج الحجز</h3>
+        <div class="field">
+          <label>الاسم الكامل</label>
+          <input type="text" id="bName" placeholder="اكتب اسمك" required>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>رقم الهاتف</label>
+            <input type="tel" id="bPhone" placeholder="07XX XXX XXXX" required>
+          </div>
+          <div class="field">
+            <label>تاريخ الزيارة</label>
+            <input type="date" id="bDate" required>
+          </div>
+        </div>
+        <div class="field">
+          <label>نوع الحجز</label>
+          <select id="bType">
+            <option>زيارة يومية</option>
+            <option>إقامة ليلية</option>
+            <option>مناسبة / حفلة</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>ملاحظات إضافية</label>
+          <textarea rows="3" id="bNotes" placeholder="عدد الأفراد، طلبات خاصة..."></textarea>
+        </div>
+        <button type="submit" class="submit-btn" id="bSubmitBtn">إرسال طلب الحجز</button>
+        <p class="form-note">سيتواصل معكم فريقنا خلال 24 ساعة لتأكيد الحجز</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="brand" style="font-size:1.3rem; color:var(--gold-light);">حكاية صلاح الدين الطيوب</div>
+    <div class="footer-links">
+      <a href="#about">من نحن</a>
+      <a href="#services">الخدمات</a>
+      <a href="#gallery">معرض الصور</a>
+      <a href="#booking">التواصل</a>
+      <a href="admin.html">لوحة الإدارة</a>
+    </div>
+    <div class="fnote">© 2026 حكاية صلاح الدين الطيوب. جميع الحقوق محفوظة.</div>
+  </div>
+</footer>
+
+<script>
+document.getElementById('bookingForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const btn = document.getElementById('bSubmitBtn');
+  btn.disabled = true;
+  btn.textContent = 'جاري الإرسال...';
+  try{
+    await db.collection('bookings').add({
+      name: document.getElementById('bName').value,
+      phone: document.getElementById('bPhone').value,
+      date: document.getElementById('bDate').value,
+      type: document.getElementById('bType').value,
+      notes: document.getElementById('bNotes').value,
+      status: 'pending',
+      hourlyRate: null,
+      checkinTime: null,
+      checkoutTime: null,
+      totalPrice: null,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    alert('تم استلام طلب الحجز بنجاح! بانتظار موافقة الإدارة وسنتواصل معك قريباً.');
+    this.reset();
+  }catch(err){
+    console.error(err);
+    alert('حدث خطأ أثناء إرسال الطلب. تأكد من اتصال الإنترنت وحاول مرة أخرى.');
+  }
+  btn.disabled = false;
+  btn.textContent = 'إرسال طلب الحجز';
+});
+</script>
+
+</body>
+</html>
